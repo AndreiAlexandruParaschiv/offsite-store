@@ -1,3 +1,38 @@
 # offsite-store
 
-For each siteId see the url store and modifying the urls directly
+A single-page viewer/manager for the Spacecat **URL store**. Enter a site ID to
+see the URLs stored for that site, grouped by audit type, and add / edit / delete
+them directly against the API.
+
+## Run locally
+
+```bash
+npm install
+npm run dev
+```
+
+Default API base URL:
+
+```text
+https://spacecat.experiencecloud.live/api/v1
+```
+
+Paste an IMS bearer token or Spacecat session token into the app. The token is
+stored in `sessionStorage` only and sent as `Authorization: Bearer <token>`.
+
+## What it does
+
+- Loads all URLs for a site via `GET /sites/{siteId}/url-store` (both
+  `byCustomer=true` and `byCustomer=false`, merged).
+- Builds audit-type tabs from the data (`cited-analysis`, `reddit-analysis`,
+  `youtube-analysis`; `wikipedia-analysis` is never stored).
+- Add URLs (`POST`), edit audit tags (`PATCH`), delete customer-added URLs
+  (`POST .../url-store/delete`). Every write confirms first and modifies live
+  production data.
+
+## Build and lint
+
+```bash
+npm run lint
+npm run build
+```
