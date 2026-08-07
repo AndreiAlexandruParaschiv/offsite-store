@@ -238,15 +238,6 @@ function App() {
             <Plus size={16} />
             Add URLs
           </button>
-          <button
-            type="button"
-            className="btn secondary"
-            onClick={exportCsv}
-            disabled={status !== 'success' || visibleItems.length === 0}
-          >
-            <Download size={16} />
-            Export CSV
-          </button>
         </div>
       </section>
 
@@ -282,6 +273,15 @@ function App() {
               aria-label="Search URLs"
             />
             <span>{visibleItems.length} shown</span>
+            <button
+              type="button"
+              className="btn secondary toolbar__export"
+              onClick={exportCsv}
+              disabled={visibleItems.length === 0}
+            >
+              <Download size={16} />
+              Export CSV
+            </button>
           </div>
 
           <UrlStoreTable

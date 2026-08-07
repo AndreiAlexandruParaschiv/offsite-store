@@ -86,6 +86,7 @@ input:focus, select:focus { border-color: #276e53; box-shadow: 0 0 0 3px rgba(39
 
 .toolbar { display: flex; gap: 12px; align-items: center; margin-bottom: 10px; }
 .toolbar input { max-width: 320px; }
+.toolbar__export { margin-left: auto; min-height: 32px; padding: 0 12px; font-size: 0.82rem; }
 
 .table-shell {
   width: 100%; max-height: 70vh; margin-bottom: 18px;
