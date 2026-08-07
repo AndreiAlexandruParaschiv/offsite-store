@@ -81,7 +81,6 @@ export class SpacecatClient {
         params.set('cursor', cursor);
       }
 
-      // eslint-disable-next-line no-await-in-loop
       const response = await this.request<UrlStoreListResponse>(
         `/sites/${encodeURIComponent(siteId)}/url-store?${params.toString()}`,
       );

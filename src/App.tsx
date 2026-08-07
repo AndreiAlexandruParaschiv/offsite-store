@@ -78,6 +78,13 @@ function App() {
     try {
       const all = await client.listAllUrls(trimmedSiteId);
       setItems(all);
+      setActiveTab((current) => {
+        if (current === ALL_TAB) {
+          return current;
+        }
+        const stillExists = all.some((item) => (item.audits ?? []).includes(current));
+        return stillExists ? current : ALL_TAB;
+      });
     } catch (reloadError) {
       setError(reloadError instanceof Error ? reloadError.message : 'Failed to reload URLs');
     }
