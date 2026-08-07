@@ -115,7 +115,7 @@ Columns: `URL`, `audits` (chips), source pill (`customer` for `byCustomer:true`,
 - `src/types.ts` — `AuditUrlItem`, `AUDIT_TYPES` (the 3 write options), `FetchStatus`,
   base URL default.
 - `src/utils/urlStore.ts` — pure helpers: merge/dedup lists, derive audit-type tab set +
-  counts, filter by tab, text search, sort. Unit-tested.
+  counts, filter by tab, text search, sort.
 - `src/App.tsx` — control bar, load orchestration, tab state, wiring writes.
 - `src/components/UrlStoreTable.tsx` — table with search/sort + row actions.
 - `src/components/AddUrlsDialog.tsx` — add-URLs form.
@@ -123,7 +123,6 @@ Columns: `URL`, `audits` (chips), source pill (`customer` for `byCustomer:true`,
 - `src/styles.css`, `index.html`, `src/main.tsx`, config files (`vite.config.ts`,
   `tsconfig*.json`, `eslint.config.js`, `package.json`) — copied/adapted from
   offsite-viewer.
-- `src/utils/urlStore.test.ts` — vitest unit tests for the pure helpers.
 
 ## Out of scope (YAGNI)
 
@@ -134,9 +133,8 @@ Columns: `URL`, `audits` (chips), source pill (`customer` for `byCustomer:true`,
 
 ## Testing
 
-- Vitest unit tests for `src/utils/urlStore.ts` (merge/dedup, tab derivation + counts,
-  filter, sort, search).
-- `npm run lint`, `npm run build`, `npm run test` all green before completion.
+POC repo — no automated tests for now. Verification is `npm run lint` and
+`npm run build` green, plus a manual smoke test against a real site ID.
 
 ## Security / safety
 
