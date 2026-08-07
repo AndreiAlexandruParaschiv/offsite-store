@@ -4,7 +4,12 @@ import { SpacecatClient } from './api/spacecat';
 import { AddUrlsDialog } from './components/AddUrlsDialog';
 import { EditAuditsDialog } from './components/EditAuditsDialog';
 import { UrlStoreTable } from './components/UrlStoreTable';
-import { API_DEFAULT_BASE_URL, type AuditUrlItem, type FetchStatus } from './types';
+import {
+  API_DEFAULT_BASE_URL,
+  type AuditUrlItem,
+  type FetchStatus,
+  type SpacecatSite,
+} from './types';
 import {
   ALL_TAB,
   deriveAuditTabs,
@@ -23,7 +28,10 @@ function App() {
     () => sessionStorage.getItem(BASE_URL_STORAGE_KEY) ?? API_DEFAULT_BASE_URL,
   );
   const [token, setToken] = useState(() => sessionStorage.getItem(TOKEN_STORAGE_KEY) ?? '');
-  const [siteId, setSiteId] = useState('');
+  // What the user types — a site base URL (e.g. "lovesac.com").
+  const [siteInput, setSiteInput] = useState('');
+  // Resolved from siteInput on Load; all URL-store calls key off this UUID.
+  const [resolvedSite, setResolvedSite] = useState<SpacecatSite | null>(null);
   const [status, setStatus] = useState<FetchStatus>('idle');
   const [progress, setProgress] = useState('');
   const [error, setError] = useState('');
@@ -44,25 +52,31 @@ function App() {
     return sortUrls(searched, sortKey, sortOrder);
   }, [items, activeTab, search, sortKey, sortOrder]);
 
-  const trimmedSiteId = siteId.trim();
+  const trimmedSiteInput = siteInput.trim();
+  const resolvedSiteId = resolvedSite?.id ?? '';
   const canLoad =
-    status !== 'loading' && token.trim().length > 0 && baseUrl.trim().length > 0 && trimmedSiteId.length > 0;
+    status !== 'loading' && token.trim().length > 0 && baseUrl.trim().length > 0 && trimmedSiteInput.length > 0;
 
   const load = async () => {
     setStatus('loading');
     setError('');
-    setProgress('Loading URLs');
+    setProgress(`Resolving ${trimmedSiteInput}`);
+    setResolvedSite(null);
     sessionStorage.setItem(BASE_URL_STORAGE_KEY, baseUrl);
     sessionStorage.setItem(TOKEN_STORAGE_KEY, token);
 
     try {
-      const all = await client.listAllUrls(trimmedSiteId, (running) =>
+      const site = await client.resolveSite(trimmedSiteInput);
+      setResolvedSite(site);
+      setProgress(`Loading URLs for ${site.baseURL}`);
+
+      const all = await client.listAllUrls(site.id, (running) =>
         setProgress(`Loaded ${running} URLs`),
       );
       setItems(all);
       setActiveTab(ALL_TAB);
       setStatus('success');
-      setProgress(`Loaded ${all.length} URLs for site ${trimmedSiteId}`);
+      setProgress(`Loaded ${all.length} URLs for ${site.baseURL} (${site.id})`);
     } catch (loadError) {
       setStatus('error');
       setItems([]);
@@ -72,11 +86,11 @@ function App() {
   };
 
   const reload = async () => {
-    if (!trimmedSiteId) {
+    if (!resolvedSiteId) {
       return;
     }
     try {
-      const all = await client.listAllUrls(trimmedSiteId);
+      const all = await client.listAllUrls(resolvedSiteId);
       setItems(all);
       setActiveTab((current) => {
         if (current === ALL_TAB) {
@@ -103,12 +117,12 @@ function App() {
     entries: { url: string; audits: string[]; byCustomer: boolean }[],
   ) => {
     const confirmed = window.confirm(
-      `Add ${entries.length} URL(s) to the URL store for site ${trimmedSiteId}?\n\nThis writes to live production data.`,
+      `Add ${entries.length} URL(s) to the URL store for ${resolvedSite?.baseURL ?? resolvedSiteId}?\n\nThis writes to live production data.`,
     );
     if (!confirmed) {
       return;
     }
-    const result = await client.addUrls(trimmedSiteId, entries);
+    const result = await client.addUrls(resolvedSiteId, entries);
     await reload();
     setShowAdd(false);
     if (result.failures.length > 0) {
@@ -126,7 +140,7 @@ function App() {
     if (!confirmed) {
       return;
     }
-    const result = await client.updateUrls(trimmedSiteId, [{ url, audits }]);
+    const result = await client.updateUrls(resolvedSiteId, [{ url, audits }]);
     await reload();
     setEditItem(null);
     if (result.failures.length > 0) {
@@ -142,7 +156,7 @@ function App() {
       return;
     }
     try {
-      const result = await client.deleteUrls(trimmedSiteId, [item.url]);
+      const result = await client.deleteUrls(resolvedSiteId, [item.url]);
       await reload();
       if (result.failures.length > 0) {
         window.alert(`Delete failed: ${result.failures.map((f) => f.reason).join('; ')}`);
@@ -160,8 +174,12 @@ function App() {
         <p className="eyebrow">Spacecat</p>
         <h1>URL Store</h1>
         <p className="header-copy">
-          View and manage the URL store for one Spacecat site. Enter a site ID and load its
-          stored URLs, grouped by audit type.
+          View and manage the URL store for one Spacecat site. Enter a site base URL (e.g.
+          lovesac.com) and load its stored URLs, grouped by audit type.
+        </p>
+        <p className="build-stamp" title={__APP_BUILD_DATE__ ? `Built ${__APP_BUILD_DATE__}` : undefined}>
+          version <code>{__APP_VERSION__}</code>
+          {__APP_BUILD_DATE__ ? ` · ${__APP_BUILD_DATE__}` : ''}
         </p>
       </header>
 
@@ -184,11 +202,11 @@ function App() {
           />
         </label>
         <label>
-          Site ID
+          Site base URL
           <input
-            value={siteId}
-            onChange={(event) => setSiteId(event.target.value)}
-            placeholder="00000000-0000-0000-0000-000000000000"
+            value={siteInput}
+            onChange={(event) => setSiteInput(event.target.value)}
+            placeholder="lovesac.com"
           />
         </label>
         <div className="actions">
@@ -210,7 +228,7 @@ function App() {
 
       <section className="load-state" aria-live="polite">
         <span className={`load-state__dot load-state__dot--${status}`} />
-        <span>{progress || (error ? 'Load failed' : 'Enter a site ID and load')}</span>
+        <span>{progress || (error ? 'Load failed' : 'Enter a site base URL and load')}</span>
         {error ? <strong>{error}</strong> : null}
       </section>
 

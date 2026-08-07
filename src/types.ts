@@ -25,6 +25,14 @@ export interface AuditUrlItem {
   updatedBy: string;
 }
 
+// Subset of the Spacecat site object returned by GET /sites/by-base-url/{base64}.
+export interface SpacecatSite {
+  id: string;
+  baseURL: string;
+  name?: string | null;
+  [key: string]: unknown;
+}
+
 // Bulk write responses (POST / PATCH / delete) share this envelope.
 export interface UrlStoreWriteResult {
   metadata: { total: number; success: number; failure: number };

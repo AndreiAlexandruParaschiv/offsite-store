@@ -8,14 +8,21 @@ export interface AuditTab {
   count: number;
 }
 
+// Audit types never surfaced as tabs. wikipedia-analysis is excluded because
+// Wikipedia URLs are not managed here (Mystique fetches Wikipedia directly).
+export const EXCLUDED_AUDIT_TYPES = new Set(['wikipedia-analysis']);
+
 // Builds the tab list from the data: one tab per distinct audit type found in
-// any item's `audits`, sorted alphabetically, preceded by an "All" tab. This is
-// why the app never shows an empty or mislabeled tab, and why new audit types
-// appear automatically.
+// any item's `audits` (minus EXCLUDED_AUDIT_TYPES), sorted alphabetically,
+// preceded by an "All" tab. This is why the app never shows an empty or
+// mislabeled tab, and why new audit types appear automatically.
 export function deriveAuditTabs(items: AuditUrlItem[]): AuditTab[] {
   const counts = new Map<string, number>();
   for (const item of items) {
     for (const audit of item.audits ?? []) {
+      if (EXCLUDED_AUDIT_TYPES.has(audit)) {
+        continue;
+      }
       counts.set(audit, (counts.get(audit) ?? 0) + 1);
     }
   }

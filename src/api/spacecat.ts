@@ -1,4 +1,4 @@
-import type { AuditUrlItem, UrlStoreWriteResult } from '../types';
+import type { AuditUrlItem, SpacecatSite, UrlStoreWriteResult } from '../types';
 
 interface UrlStoreListResponse {
   items: AuditUrlItem[];
@@ -13,6 +13,42 @@ interface SpacecatClientOptions {
 const PAGE_SIZE = 500;
 
 const normalizeBaseUrl = (baseUrl: string) => baseUrl.replace(/\/+$/, '');
+
+// Standard base64 of a UTF-8 string (the getByBaseURL endpoint decodes with
+// Buffer.from(value, 'base64')). btoa needs a Latin-1 string, so widen first.
+const toBase64 = (value: string) => btoa(unescape(encodeURIComponent(value)));
+
+// Turns user input like "lovesac.com", "www.lovesac.com", or a full URL into an
+// ordered list of full base-URL candidates to try against the exact-match
+// GET /sites/by-base-url endpoint (with and without scheme / www).
+const baseUrlCandidates = (input: string): string[] => {
+  const trimmed = input.trim().replace(/\/+$/, '');
+  const candidates: string[] = [];
+  const add = (candidate: string) => {
+    if (candidate && !candidates.includes(candidate)) {
+      candidates.push(candidate);
+    }
+  };
+
+  if (/^https?:\/\//i.test(trimmed)) {
+    add(trimmed);
+    try {
+      const url = new URL(trimmed);
+      const bareHost = url.hostname.replace(/^www\./i, '');
+      const path = url.pathname === '/' ? '' : url.pathname;
+      add(`${url.protocol}//${bareHost}${path}`);
+      add(`${url.protocol}//www.${bareHost}${path}`);
+    } catch {
+      // malformed URL — the as-is candidate is the only attempt
+    }
+  } else {
+    const bareHost = trimmed.replace(/^www\./i, '');
+    add(`https://${bareHost}`);
+    add(`https://www.${bareHost}`);
+  }
+
+  return candidates;
+};
 
 const readErrorBody = async (response: Response) => {
   const text = await response.text();
@@ -61,6 +97,33 @@ export class SpacecatClient {
     }
 
     return response.json() as Promise<T>;
+  }
+
+  // Resolves a user-typed base URL (e.g. "lovesac.com") to a Spacecat site via
+  // GET /sites/by-base-url/{base64(baseURL)}, which requires an exact match on
+  // the stored base URL. Tries normalized candidates and returns the first hit.
+  async resolveSite(input: string): Promise<SpacecatSite> {
+    const candidates = baseUrlCandidates(input);
+    if (candidates.length === 0) {
+      throw new Error('Enter a site base URL, e.g. lovesac.com');
+    }
+
+    let lastError: Error | null = null;
+    for (const candidate of candidates) {
+      const encoded = encodeURIComponent(toBase64(candidate));
+      try {
+        return await this.request<SpacecatSite>(`/sites/by-base-url/${encoded}`);
+      } catch (error) {
+        lastError = error instanceof Error ? error : new Error(String(error));
+        // 404 just means this candidate isn't the stored form — try the next.
+        // Anything else (401/403/5xx) is a real failure; surface it now.
+        if (!/^404\b/.test(lastError.message)) {
+          throw lastError;
+        }
+      }
+    }
+
+    throw new Error(`No Spacecat site found for "${input}". Tried: ${candidates.join(', ')}`);
   }
 
   // Pages GET /url-store for one byCustomer value, following the cursor.

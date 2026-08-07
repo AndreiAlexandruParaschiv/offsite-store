@@ -22,10 +22,13 @@ stored in `sessionStorage` only and sent as `Authorization: Bearer <token>`.
 
 ## What it does
 
-- Loads all URLs for a site via `GET /sites/{siteId}/url-store` (both
-  `byCustomer=true` and `byCustomer=false`, merged).
+- Takes a site **base URL** (e.g. `lovesac.com`), resolves it to a site ID via
+  `GET /sites/by-base-url/{base64}` (tries `https://`/`www.` variants), then loads
+  that site's URLs via `GET /sites/{siteId}/url-store` (both `byCustomer=true` and
+  `byCustomer=false`, merged).
 - Builds audit-type tabs from the data (`cited-analysis`, `reddit-analysis`,
-  `youtube-analysis`; `wikipedia-analysis` is never stored).
+  `youtube-analysis`; `wikipedia-analysis` is excluded).
+- Shows the running commit SHA + build date in the header.
 - Add URLs (`POST`), edit audit tags (`PATCH`), delete customer-added URLs
   (`POST .../url-store/delete`). Every write confirms first and modifies live
   production data.
