@@ -49,6 +49,33 @@ export function searchUrls(items: AuditUrlItem[], query: string): AuditUrlItem[]
   return items.filter((item) => item.url.toLowerCase().includes(normalized));
 }
 
+// Serializes URL items to CSV. audits is joined with ';' so it stays one cell;
+// every field is quote-escaped so commas/quotes/newlines in a URL are safe.
+export function toCsv(items: AuditUrlItem[]): string {
+  const headers = [
+    'url',
+    'audits',
+    'byCustomer',
+    'createdAt',
+    'updatedAt',
+    'createdBy',
+    'updatedBy',
+    'siteId',
+  ];
+  const escape = (value: string) => `"${String(value ?? '').replace(/"/g, '""')}"`;
+  const rows = items.map((item) => [
+    item.url,
+    (item.audits ?? []).join(';'),
+    String(item.byCustomer),
+    item.createdAt,
+    item.updatedAt,
+    item.createdBy,
+    item.updatedBy,
+    item.siteId,
+  ].map(escape).join(','));
+  return [headers.join(','), ...rows].join('\n');
+}
+
 export type SortKey = 'url' | 'updatedAt';
 export type SortOrder = 'asc' | 'desc';
 

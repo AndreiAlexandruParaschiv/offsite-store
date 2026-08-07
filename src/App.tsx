@@ -1,4 +1,4 @@
-import { Plus, RefreshCw } from 'lucide-react';
+import { Download, Plus, RefreshCw } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { SpacecatClient } from './api/spacecat';
 import { AddUrlsDialog } from './components/AddUrlsDialog';
@@ -16,6 +16,7 @@ import {
   filterByTab,
   searchUrls,
   sortUrls,
+  toCsv,
   type SortKey,
   type SortOrder,
 } from './utils/urlStore';
@@ -102,6 +103,20 @@ function App() {
     } catch (reloadError) {
       setError(reloadError instanceof Error ? reloadError.message : 'Failed to reload URLs');
     }
+  };
+
+  // Exports the currently visible rows (active tab + search + sort) as CSV.
+  const exportCsv = () => {
+    const csv = toCsv(visibleItems);
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
+    const href = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    const host = (resolvedSite?.baseURL ?? trimmedSiteInput).replace(/^https?:\/\//, '').replace(/\/+$/, '');
+    const date = new Date().toISOString().slice(0, 10);
+    link.href = href;
+    link.download = `url-store-${host || 'site'}-${activeTab}-${date}.csv`;
+    link.click();
+    URL.revokeObjectURL(href);
   };
 
   const toggleSort = (key: SortKey) => {
@@ -222,6 +237,15 @@ function App() {
           >
             <Plus size={16} />
             Add URLs
+          </button>
+          <button
+            type="button"
+            className="btn secondary"
+            onClick={exportCsv}
+            disabled={status !== 'success' || visibleItems.length === 0}
+          >
+            <Download size={16} />
+            Export CSV
           </button>
         </div>
       </section>
