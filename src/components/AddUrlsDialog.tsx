@@ -43,6 +43,7 @@ export function AddUrlsDialog({ onClose, onSubmit }: AddUrlsDialogProps) {
       await onSubmit(entries);
     } catch (submitError) {
       setError(submitError instanceof Error ? submitError.message : 'Failed to add URLs');
+    } finally {
       setBusy(false);
     }
   };

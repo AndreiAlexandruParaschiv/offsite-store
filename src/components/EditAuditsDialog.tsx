@@ -31,6 +31,7 @@ export function EditAuditsDialog({ item, onClose, onSubmit }: EditAuditsDialogPr
       await onSubmit(item.url, [...selected]);
     } catch (submitError) {
       setError(submitError instanceof Error ? submitError.message : 'Failed to update audits');
+    } finally {
       setBusy(false);
     }
   };
