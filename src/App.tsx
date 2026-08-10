@@ -186,8 +186,8 @@ function App() {
   return (
     <main>
       <header className="app-header">
-        <p className="eyebrow">Spacecat</p>
-        <h1>URL Store</h1>
+        <p className="eyebrow">Off-Site</p>
+        <h1>Off-Site URL Store</h1>
         <p className="header-copy">
           View and manage the URL store for one Spacecat site. Enter a site base URL (e.g.
           lovesac.com) and load its stored URLs, grouped by audit type.
