@@ -189,7 +189,7 @@ function App() {
         <p className="eyebrow">Off-Site</p>
         <h1>Off-Site URL Store</h1>
         <p className="header-copy">
-          View and manage the URL store for one Spacecat site. Enter a site base URL (e.g.
+          View and manage the third-party URLs in the URL Store. Enter a site base URL (e.g.
           lovesac.com) and load its stored URLs, grouped by audit type.
         </p>
         <p className="build-stamp" title={__APP_BUILD_DATE__ ? `Built ${__APP_BUILD_DATE__}` : undefined}>
