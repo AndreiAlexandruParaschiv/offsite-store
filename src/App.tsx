@@ -77,7 +77,7 @@ function App() {
       setItems(all);
       setActiveTab(ALL_TAB);
       setStatus('success');
-      setProgress(`Loaded ${all.length} URLs for ${site.baseURL} (${site.id})`);
+      setProgress(`Loaded ${all.length} URLs for ${site.baseURL} (siteId: ${site.id})`);
     } catch (loadError) {
       setStatus('error');
       setItems([]);
