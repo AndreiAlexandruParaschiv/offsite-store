@@ -7,6 +7,7 @@ export const WRITE_AUDIT_TYPES = [
   'cited-analysis',
   'reddit-analysis',
   'youtube-analysis',
+  'offsite-linkedin-analysis',
 ] as const;
 
 export type WriteAuditType = (typeof WRITE_AUDIT_TYPES)[number];
